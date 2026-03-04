@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analysis Result — InstaGuard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #050a0f; --panel: #0b1520; --border: #1a2d40;
+      --accent: #00d4ff; --accent2: #0088cc;
+      --danger: #ff4d6d; --safe: #00e5a0; --warn: #ffb830;
+      --text: #d0e4f0; --muted: #5a7a95;
+    }
+    html,body { background:var(--bg); color:var(--text); font-family:'Inter',sans-serif; min-height:100vh; }
+
+    /* scan-line overlay */
+    body::before {
+      content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+      background: repeating-linear-gradient(0deg,
+        transparent, transparent 2px,
+        rgba(0,212,255,.015) 2px, rgba(0,212,255,.015) 4px);
+    }
+
+    .wrapper {
+      position:relative; z-index:1;
+      max-width: 680px; margin: 0 auto;
+      padding: 2.5rem 1.2rem 4rem;
+    }
+
+    /* Back nav */
+    .back-btn {
+      display:inline-flex; align-items:center; gap:.4rem;
+      color:var(--muted); text-decoration:none;
+      font-family:'Share Tech Mono',monospace; font-size:.78rem;
+      letter-spacing:.1em;
+      transition:color .2s;
+      margin-bottom:2rem;
+    }
+    .back-btn:hover { color:var(--accent); }
+
+    /* Header */
+    .result-header { text-align:center; margin-bottom:2rem; }
+    .username-label {
+      font-family:'Share Tech Mono',monospace; font-size:.8rem;
+      color:var(--muted); letter-spacing:.15em; text-transform:uppercase;
+      margin-bottom:.4rem;
+    }
+    .username-display {
+      font-family:'Rajdhani',sans-serif; font-weight:700;
+      font-size:1.8rem; color:var(--text); letter-spacing:.04em;
+    }
+    .username-display span { color:var(--accent); }
+
+    /* ── Verdict card ── */
+    .verdict-card {
+      border-radius:16px; padding:2rem;
+      border:1px solid var(--border);
+      margin-bottom:1.4rem;
+      position:relative; overflow:hidden;
+      animation: slideIn .5s ease both;
+    }
+    .verdict-card.fake {
+      background: linear-gradient(135deg, rgba(255,77,109,.08) 0%, var(--panel) 60%);
+      border-color: rgba(255,77,109,.3);
+    }
+    .verdict-card.fake::before {
+      content:''; position:absolute; top:0; left:0; right:0; height:2px;
+      background:linear-gradient(90deg, transparent, var(--danger), transparent);
+    }
+    .verdict-card.real {
+      background: linear-gradient(135deg, rgba(0,229,160,.07) 0%, var(--panel) 60%);
+      border-color: rgba(0,229,160,.25);
+    }
+    .verdict-card.real::before {
+      content:''; position:absolute; top:0; left:0; right:0; height:2px;
+      background:linear-gradient(90deg, transparent, var(--safe), transparent);
+    }
+
+    .verdict-top { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; }
+    .verdict-label {
+      font-family:'Rajdhani',sans-serif; font-size:2.2rem; font-weight:700;
+      letter-spacing:.04em;
+    }
+    .fake .verdict-label { color:var(--danger); }
+    .real .verdict-label { color:var(--safe); }
+
+    .risk-badge {
+      font-family:'Share Tech Mono',monospace; font-size:.72rem;
+      padding:.35rem .8rem; border-radius:50px; letter-spacing:.12em;
+    }
+    .risk-HIGH   { background:rgba(255,77,109,.15);  color:var(--danger); border:1px solid rgba(255,77,109,.3); }
+    .risk-MEDIUM { background:rgba(255,184,48,.12);  color:var(--warn);   border:1px solid rgba(255,184,48,.3); }
+    .risk-LOW    { background:rgba(0,229,160,.12);   color:var(--safe);   border:1px solid rgba(0,229,160,.3); }
+
+    /* Confidence gauge */
+    .gauge-wrap { margin-top:1.4rem; }
+    .gauge-labels {
+      display:flex; justify-content:space-between;
+      font-family:'Share Tech Mono',monospace; font-size:.72rem; color:var(--muted);
+      margin-bottom:.4rem;
+    }
+    .gauge-track {
+      height:8px; background:rgba(255,255,255,.06);
+      border-radius:99px; overflow:hidden;
+    }
+    .gauge-fill {
+      height:100%; border-radius:99px;
+      transition:width 1s ease;
+    }
+    .fake .gauge-fill { background:linear-gradient(90deg,#ff6b88,var(--danger)); }
+    .real .gauge-fill { background:linear-gradient(90deg,#00c08a,var(--safe)); }
+
+    .prob-row {
+      display:grid; grid-template-columns:1fr 1fr;
+      gap:.8rem; margin-top:1rem;
+    }
+    .prob-box {
+      background:rgba(255,255,255,.03);
+      border:1px solid var(--border);
+      border-radius:10px; padding:.8rem 1rem;
+      text-align:center;
+    }
+    .prob-val {
+      font-family:'Rajdhani',sans-serif; font-size:1.5rem; font-weight:700;
+    }
+    .prob-val.fake-val { color:var(--danger); }
+    .prob-val.real-val { color:var(--safe); }
+    .prob-desc { font-size:.75rem; color:var(--muted); margin-top:.2rem; }
+
+    /* ── Section card ── */
+    .section-card {
+      background:var(--panel); border:1px solid var(--border);
+      border-radius:14px; padding:1.5rem 1.6rem;
+      margin-bottom:1.2rem;
+      animation: slideIn .5s .1s ease both; opacity:0;
+      animation-fill-mode:both;
+    }
+    .section-title {
+      font-family:'Share Tech Mono',monospace; font-size:.72rem;
+      color:var(--accent); letter-spacing:.15em; text-transform:uppercase;
+      margin-bottom:1rem;
+    }
+
+    /* Insights */
+    .insight-item {
+      display:flex; align-items:flex-start; gap:.7rem;
+      padding:.65rem 0;
+      border-bottom:1px solid rgba(255,255,255,.04);
+      font-size:.9rem;
+    }
+    .insight-item:last-child { border-bottom:none; }
+    .insight-dot {
+      width:6px; height:6px; border-radius:50%;
+      margin-top:.35rem; flex-shrink:0;
+    }
+    .fake .insight-dot { background:var(--danger); }
+    .real .insight-dot { background:var(--safe); }
+
+    /* Feature grid */
+    .feat-grid {
+      display:grid; grid-template-columns: repeat(auto-fill, minmax(140px,1fr));
+      gap:.7rem;
+    }
+    .feat-box {
+      background:rgba(255,255,255,.02);
+      border:1px solid var(--border);
+      border-radius:10px; padding:.8rem;
+    }
+    .feat-name { font-size:.72rem; color:var(--muted); margin-bottom:.25rem; }
+    .feat-val  {
+      font-family:'Rajdhani',sans-serif; font-size:1.1rem;
+      font-weight:600; color:var(--text);
+    }
+
+    /* Action buttons */
+    .actions { display:flex; gap:.8rem; flex-wrap:wrap; margin-top:.8rem; }
+    .btn {
+      flex:1; min-width:140px;
+      padding:.8rem 1rem;
+      border-radius:10px; border:1px solid;
+      font-family:'Rajdhani',sans-serif; font-size:.9rem;
+      font-weight:600; letter-spacing:.06em;
+      text-decoration:none; text-align:center; cursor:pointer;
+      transition:transform .15s, box-shadow .2s;
+    }
+    .btn:hover { transform:translateY(-2px); }
+    .btn-ghost { border-color:var(--border); color:var(--muted); background:transparent; }
+    .btn-ghost:hover { border-color:var(--accent); color:var(--accent); }
+    .btn-danger { border-color:rgba(255,77,109,.4); color:var(--danger); background:rgba(255,77,109,.07); }
+    .btn-danger:hover { box-shadow:0 4px 20px rgba(255,77,109,.2); }
+
+    @keyframes slideIn {
+      from { opacity:0; transform:translateY(20px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+  <a href="/" class="back-btn">← New Scan</a>
+
+  <div class="result-header">
+    <div class="username-label">Analysis Target</div>
+    <div class="username-display"><span>@</span>{{ username }}</div>
+  </div>
+
+  <!-- Verdict card -->
+  <div class="verdict-card {{ result | lower }}">
+    <div class="verdict-top">
+      <div>
+        <div style="font-size:.75rem;color:var(--muted);font-family:'Share Tech Mono',monospace;letter-spacing:.1em;margin-bottom:.3rem;">VERDICT</div>
+        <div class="verdict-label">
+          {% if result == "Fake" %}⚠ Fake Account{% else %}✓ Real Account{% endif %}
+        </div>
+      </div>
+      <span class="risk-badge risk-{{ risk }}">RISK: {{ risk }}</span>
+    </div>
+
+    <div class="gauge-wrap">
+      <div class="gauge-labels">
+        <span>Confidence</span>
+        <span style="color:var(--text);font-weight:600;">{{ confidence }}%</span>
+      </div>
+      <div class="gauge-track">
+        <div class="gauge-fill" id="gauge" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="prob-row">
+      <div class="prob-box">
+        <div class="prob-val fake-val">{{ prob_fake }}%</div>
+        <div class="prob-desc">Probability Fake</div>
+      </div>
+      <div class="prob-box">
+        <div class="prob-val real-val">{{ prob_real }}%</div>
+        <div class="prob-desc">Probability Real</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Insights -->
+  <div class="section-card" style="animation-delay:.15s">
+    <div class="section-title">AI Prediction Insights</div>
+    {% for insight in insights %}
+    <div class="insight-item">
+      <div class="insight-dot {{ result | lower }}"></div>
+      <div>{{ insight }}</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Feature breakdown -->
+  <div class="section-card" style="animation-delay:.25s">
+    <div class="section-title">Profile Feature Breakdown</div>
+    <div class="feat-grid">
+      <div class="feat-box">
+        <div class="feat-name">Followers</div>
+        <div class="feat-val">{{ features.followers | int | default(0) }}</div>
+      </div>
+      <div class="feat-box">
+        <div class="feat-name">Following</div>
+        <div class="feat-val">{{ features.following | int | default(0) }}</div>
+      </div>
+      <div class="feat-box">
+        <div class="feat-name">Posts</div>
+        <div class="feat-val">{{ features.posts | int | default(0) }}</div>
+      </div>
+      <div class="feat-box">
+        <div class="feat-name">FF Ratio</div>
+        <div class="feat-val">{{ "%.2f"|format(features.follower_following_ratio | float) }}</div>
+      </div>
+      <div class="feat-box">
+        <div class="feat-name">Bio Length</div>
+        <div class="feat-val">{{ features.bio_length | int | default(0) }} chars</div>
+      </div>
+      <div class="feat-box">
+        <div class="feat-name">Profile Pic</div>
+        <div class="feat-val" style="color:{% if features.has_profile_pic %}var(--safe){% else %}var(--danger){% endif %}">
+          {% if features.has_profile_pic %}Yes{% else %}No{% endif %}
+        </div>
+      </div>
+      <div class="feat-box">
+        <div class="feat-name">Username Len</div>
+        <div class="feat-val">{{ features.username_length | int | default(0) }}</div>
+      </div>
+      <div class="feat-box">
+        <div class="feat-name">Digits in Name</div>
+        <div class="feat-val">{{ features.nums_in_username | int | default(0) }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="section-card" style="animation-delay:.35s">
+    <div class="actions">
+      <a href="/" class="btn btn-ghost">← New Analysis</a>
+      <a href="/dashboard" class="btn btn-ghost">⬡ Dashboard</a>
+      {% if complaint_link %}
+      <a href="{{ complaint_link }}" target="_blank" rel="noopener" class="btn btn-danger">
+        File Cybercrime Complaint →
+      </a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+  // Animate the gauge fill on load
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      document.getElementById('gauge').style.width = '{{ confidence }}%';
+    }, 300);
+  });
+</script>
+</body>
+</html>

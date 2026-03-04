@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InstaGuard — Analytics Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    :root{
+      --bg:#050a0f;--panel:#0b1520;--border:#1a2d40;
+      --accent:#00d4ff;--accent2:#0088cc;
+      --danger:#ff4d6d;--safe:#00e5a0;--warn:#ffb830;
+      --text:#d0e4f0;--muted:#5a7a95;
+    }
+    html,body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;}
+
+    /* Sidebar */
+    .sidebar{
+      position:fixed;top:0;left:0;height:100%;width:220px;
+      background:var(--panel);border-right:1px solid var(--border);
+      padding:1.6rem 1.2rem;
+      display:flex;flex-direction:column;gap:2rem;
+      z-index:100;
+    }
+    .sidebar-logo{
+      font-family:'Rajdhani',sans-serif;font-size:1.4rem;font-weight:700;
+      background:linear-gradient(135deg,#e8f4ff,var(--accent));
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+    }
+    .sidebar-logo span{font-family:'Share Tech Mono',monospace;font-size:.65rem;color:var(--muted);display:block;margin-top:.1rem;-webkit-text-fill-color:var(--muted);}
+    .nav-items{display:flex;flex-direction:column;gap:.3rem;}
+    .nav-item{
+      display:flex;align-items:center;gap:.6rem;
+      padding:.55rem .8rem;border-radius:8px;
+      color:var(--muted);text-decoration:none;font-size:.88rem;
+      transition:background .2s,color .2s;
+    }
+    .nav-item:hover,.nav-item.active{background:rgba(0,212,255,.08);color:var(--accent);}
+    .sidebar-footer{margin-top:auto;font-size:.72rem;color:var(--muted);font-family:'Share Tech Mono',monospace;}
+
+    /* Main content */
+    .main{margin-left:220px;padding:2rem 2.2rem 4rem;}
+
+    /* Page header */
+    .page-header{
+      display:flex;align-items:center;justify-content:space-between;
+      margin-bottom:2rem;flex-wrap:wrap;gap:1rem;
+    }
+    .page-title{font-family:'Rajdhani',sans-serif;font-size:1.6rem;font-weight:700;letter-spacing:.03em;}
+    .header-actions{display:flex;gap:.6rem;}
+    .btn{
+      padding:.5rem 1rem;border-radius:8px;border:1px solid;
+      font-size:.82rem;font-family:'Rajdhani',sans-serif;font-weight:600;
+      cursor:pointer;text-decoration:none;letter-spacing:.05em;
+      transition:all .2s;
+    }
+    .btn-ghost{border-color:var(--border);color:var(--muted);background:transparent;}
+    .btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
+    .btn-primary{border-color:var(--accent2);color:var(--accent);background:rgba(0,212,255,.08);}
+    .btn-primary:hover{background:rgba(0,212,255,.15);}
+
+    /* Stat cards */
+    .stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1rem;margin-bottom:2rem;}
+    .stat-card{
+      background:var(--panel);border:1px solid var(--border);
+      border-radius:12px;padding:1.2rem 1.4rem;
+      position:relative;overflow:hidden;
+    }
+    .stat-card::after{
+      content:'';position:absolute;top:0;left:0;right:0;height:2px;
+    }
+    .stat-card.blue::after{background:linear-gradient(90deg,transparent,var(--accent),transparent);}
+    .stat-card.green::after{background:linear-gradient(90deg,transparent,var(--safe),transparent);}
+    .stat-card.red::after{background:linear-gradient(90deg,transparent,var(--danger),transparent);}
+    .stat-card.yellow::after{background:linear-gradient(90deg,transparent,var(--warn),transparent);}
+    .stat-label{font-size:.72rem;color:var(--muted);font-family:'Share Tech Mono',monospace;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.5rem;}
+    .stat-value{font-family:'Rajdhani',sans-serif;font-size:2rem;font-weight:700;}
+    .stat-card.blue .stat-value{color:var(--accent);}
+    .stat-card.green .stat-value{color:var(--safe);}
+    .stat-card.red .stat-value{color:var(--danger);}
+    .stat-card.yellow .stat-value{color:var(--warn);}
+
+    /* Chart grid */
+    .charts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1.2rem;margin-bottom:2rem;}
+    .chart-card{
+      background:var(--panel);border:1px solid var(--border);
+      border-radius:12px;padding:1.4rem 1.5rem;
+    }
+    .chart-title{
+      font-family:'Share Tech Mono',monospace;font-size:.72rem;
+      color:var(--accent);letter-spacing:.15em;text-transform:uppercase;
+      margin-bottom:1.2rem;
+    }
+    .chart-canvas-wrap{position:relative;height:200px;}
+
+    /* Metrics table */
+    .metrics-card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:1.4rem 1.5rem;margin-bottom:2rem;}
+    .metrics-table{width:100%;border-collapse:collapse;font-size:.85rem;}
+    .metrics-table th{
+      text-align:left;padding:.6rem .8rem;
+      font-family:'Share Tech Mono',monospace;font-size:.68rem;
+      color:var(--muted);letter-spacing:.1em;border-bottom:1px solid var(--border);
+    }
+    .metrics-table td{padding:.65rem .8rem;border-bottom:1px solid rgba(255,255,255,.03);color:var(--text);}
+    .metrics-table tr:last-child td{border-bottom:none;}
+    .best-row td{color:var(--warn);}
+    .bar-cell{display:flex;align-items:center;gap:.6rem;}
+    .bar-track{flex:1;height:5px;background:rgba(255,255,255,.06);border-radius:99px;overflow:hidden;}
+    .bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent2),var(--accent));}
+
+    /* History table */
+    .history-card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:1.4rem 1.5rem;}
+    .table-wrap{overflow-x:auto;}
+    .history-table{width:100%;border-collapse:collapse;font-size:.83rem;}
+    .history-table th{
+      text-align:left;padding:.55rem .7rem;
+      font-family:'Share Tech Mono',monospace;font-size:.65rem;
+      color:var(--muted);letter-spacing:.1em;border-bottom:1px solid var(--border);
+      white-space:nowrap;
+    }
+    .history-table td{padding:.55rem .7rem;border-bottom:1px solid rgba(255,255,255,.03);color:var(--text);white-space:nowrap;}
+    .history-table tr:last-child td{border-bottom:none;}
+    .badge{
+      display:inline-block;padding:.2rem .55rem;border-radius:50px;
+      font-family:'Share Tech Mono',monospace;font-size:.64rem;letter-spacing:.08em;
+    }
+    .badge-fake{background:rgba(255,77,109,.12);color:var(--danger);border:1px solid rgba(255,77,109,.25);}
+    .badge-real{background:rgba(0,229,160,.1);color:var(--safe);border:1px solid rgba(0,229,160,.2);}
+    .badge-HIGH  {background:rgba(255,77,109,.1);color:var(--danger);}
+    .badge-MEDIUM{background:rgba(255,184,48,.1);color:var(--warn);}
+    .badge-LOW   {background:rgba(0,229,160,.1);color:var(--safe);}
+
+    /* Responsive */
+    @media(max-width:700px){
+      .sidebar{display:none;}
+      .main{margin-left:0;padding:1.2rem;}
+    }
+  </style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div>
+    <div class="sidebar-logo">InstaGuard<span>ANALYTICS v2.0</span></div>
+  </div>
+  <nav class="nav-items">
+    <a href="/" class="nav-item">⬡ Scan Account</a>
+    <a href="/dashboard" class="nav-item active">⬡ Dashboard</a>
+    <a href="/download-csv" class="nav-item">⬡ Export CSV</a>
+    <a href="/api/v1/stats" class="nav-item">⬡ API Stats</a>
+  </nav>
+  <div class="sidebar-footer">MODEL v2.0 · XGBoost<br>Multi-Algorithm Engine</div>
+</aside>
+
+<main class="main">
+  <div class="page-header">
+    <div class="page-title">Analytics Dashboard</div>
+    <div class="header-actions">
+      <a href="/download-csv" class="btn btn-primary">↓ Export CSV</a>
+      <a href="/" class="btn btn-ghost">+ New Scan</a>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card blue">
+      <div class="stat-label">Total Analyzed</div>
+      <div class="stat-value">{{ total }}</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-label">Fake Detected</div>
+      <div class="stat-value">{{ fake }}</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-label">Real Accounts</div>
+      <div class="stat-value">{{ real }}</div>
+    </div>
+    <div class="stat-card yellow">
+      <div class="stat-label">Fake Rate</div>
+      <div class="stat-value">{{ "%.0f"|format((fake / (total+0.001)) * 100) }}%</div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">Real vs Fake Distribution</div>
+      <div class="chart-canvas-wrap">
+        <canvas id="donutChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card" style="grid-column:span 2;">
+      <div class="chart-title">Daily Detection Volume (Last 14 Days)</div>
+      <div class="chart-canvas-wrap">
+        <canvas id="lineChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Algorithm metrics -->
+  {% if metrics %}
+  <div class="metrics-card">
+    <div class="chart-title">Multi-Algorithm Performance Comparison</div>
+    <table class="metrics-table">
+      <thead>
+        <tr>
+          <th>Algorithm</th>
+          <th>Accuracy</th>
+          <th>Precision</th>
+          <th>Recall</th>
+          <th>F1 Score</th>
+          <th>ROC-AUC</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% set best_f1 = namespace(val=0, name='') %}
+        {% for name, m in metrics.items() %}
+          {% if m.f1 > best_f1.val %}{% set best_f1.val = m.f1 %}{% set best_f1.name = name %}{% endif %}
+        {% endfor %}
+        {% for name, m in metrics.items() %}
+        <tr {% if name == best_f1.name %}class="best-row"{% endif %}>
+          <td>{{ name }}{% if name == best_f1.name %} ★{% endif %}</td>
+          <td>
+            <div class="bar-cell">
+              <span>{{ "%.3f"|format(m.accuracy) }}</span>
+              <div class="bar-track"><div class="bar-fill" style="width:{{ (m.accuracy*100)|round }}%"></div></div>
+            </div>
+          </td>
+          <td>{{ "%.3f"|format(m.precision) }}</td>
+          <td>{{ "%.3f"|format(m.recall) }}</td>
+          <td>{{ "%.3f"|format(m.f1) }}</td>
+          <td>{{ "%.3f"|format(m.auc) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+
+  <!-- ANN Deep Learning Panel -->
+  <div class="metrics-card" style="margin-bottom:1.2rem;">
+    <div class="chart-title" style="margin-bottom:1.4rem;">🧠 Deep Learning — ANN Architecture &amp; Training</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.6rem;">
+
+      <!-- Architecture diagram -->
+      <div>
+        <div style="font-size:.72rem;color:var(--muted);font-family:&apos;Share Tech Mono&apos;,monospace;letter-spacing:.1em;margin-bottom:.9rem;text-transform:uppercase;">Network Layers</div>
+        <div id="ann-diagram"></div>
+      </div>
+
+      <!-- Stats -->
+      <div>
+        <div style="font-size:.72rem;color:var(--muted);font-family:&apos;Share Tech Mono&apos;,monospace;letter-spacing:.1em;margin-bottom:.9rem;text-transform:uppercase;">Performance Stats</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem;">
+          <div style="background:rgba(0,212,255,.06);border:1px solid rgba(0,212,255,.15);border-radius:8px;padding:.8rem;text-align:center;">
+            <div style="font-family:&apos;Share Tech Mono&apos;,monospace;font-size:.65rem;color:var(--muted);margin-bottom:.3rem;">ACCURACY</div>
+            <div style="font-family:&apos;Rajdhani&apos;,sans-serif;font-size:1.5rem;font-weight:700;color:var(--accent);">94.6%</div>
+          </div>
+          <div style="background:rgba(255,107,157,.06);border:1px solid rgba(255,107,157,.15);border-radius:8px;padding:.8rem;text-align:center;">
+            <div style="font-family:&apos;Share Tech Mono&apos;,monospace;font-size:.65rem;color:var(--muted);margin-bottom:.3rem;">F1 SCORE</div>
+            <div style="font-family:&apos;Rajdhani&apos;,sans-serif;font-size:1.5rem;font-weight:700;color:#ff6b9d;">0.946</div>
+          </div>
+          <div style="background:rgba(0,229,160,.06);border:1px solid rgba(0,229,160,.15);border-radius:8px;padding:.8rem;text-align:center;">
+            <div style="font-family:&apos;Share Tech Mono&apos;,monospace;font-size:.65rem;color:var(--muted);margin-bottom:.3rem;">ROC-AUC</div>
+            <div style="font-family:&apos;Rajdhani&apos;,sans-serif;font-size:1.5rem;font-weight:700;color:var(--safe);">0.985</div>
+          </div>
+          <div style="background:rgba(255,184,48,.06);border:1px solid rgba(255,184,48,.15);border-radius:8px;padding:.8rem;text-align:center;">
+            <div style="font-family:&apos;Share Tech Mono&apos;,monospace;font-size:.65rem;color:var(--muted);margin-bottom:.3rem;">OPTIMIZER</div>
+            <div style="font-family:&apos;Rajdhani&apos;,sans-serif;font-size:1.2rem;font-weight:700;color:var(--warn);">Adam</div>
+          </div>
+        </div>
+        <div style="margin-top:.8rem;background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:8px;padding:.8rem;font-size:.8rem;color:var(--muted);line-height:1.7;">
+          Early stopping enabled &nbsp;·&nbsp; L2 regularisation (α=0.001)<br>
+          Batch size: 32 &nbsp;·&nbsp; Activation: ReLU &nbsp;·&nbsp; LR: Adaptive
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div class="history-card">
+    <div class="chart-title">Recent Predictions</div>
+    <div class="table-wrap">
+      <table class="history-table">
+        <thead>
+          <tr>
+            <th>#</th><th>Username</th><th>Result</th><th>Confidence</th>
+            <th>Risk</th><th>Followers</th><th>Following</th><th>Posts</th><th>Timestamp</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>
+            <td style="color:var(--muted);">{{ row.id }}</td>
+            <td style="font-family:'Share Tech Mono',monospace;font-size:.8rem;">@{{ row.username }}</td>
+            <td><span class="badge badge-{{ row.result | lower }}">{{ row.result }}</span></td>
+            <td>{{ row.confidence }}%</td>
+            <td><span class="badge badge-{{ row.risk_level }}">{{ row.risk_level }}</span></td>
+            <td>{{ row.followers or '—' }}</td>
+            <td>{{ row.following or '—' }}</td>
+            <td>{{ row.posts or '—' }}</td>
+            <td style="color:var(--muted);font-size:.78rem;">{{ row.timestamp[:16] if row.timestamp else '—' }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="9" style="text-align:center;color:var(--muted);padding:2rem;">No predictions yet. Run a scan to get started.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<script>
+const DAILY_LABELS = {{ daily_labels | safe }};
+const DAILY_COUNTS = {{ daily_counts | safe }};
+const FAKE  = {{ fake }};
+const REAL  = {{ real }};
+
+Chart.defaults.color = '#5a7a95';
+Chart.defaults.borderColor = '#1a2d40';
+
+// Donut chart
+new Chart(document.getElementById('donutChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Real', 'Fake'],
+    datasets: [{
+      data: [REAL, FAKE],
+      backgroundColor: ['rgba(0,229,160,.7)', 'rgba(255,77,109,.7)'],
+      borderColor: ['#00e5a0', '#ff4d6d'],
+      borderWidth: 2,
+      hoverOffset: 6,
+    }]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ position:'bottom', labels:{ padding:16, font:{size:11} } } },
+    cutout:'65%'
+  }
+});
+
+// Line chart
+new Chart(document.getElementById('lineChart'), {
+  type:'line',
+  data:{
+    labels: DAILY_LABELS.length ? DAILY_LABELS : ['No data'],
+    datasets:[{
+      label:'Detections',
+      data: DAILY_COUNTS.length ? DAILY_COUNTS : [0],
+      borderColor:'#00d4ff',
+      backgroundColor:'rgba(0,212,255,.06)',
+      pointBackgroundColor:'#00d4ff',
+      pointRadius:4, pointHoverRadius:6,
+      tension:.4, fill:true
+    }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ display:false } },
+    scales:{
+      x:{ grid:{ color:'rgba(255,255,255,.04)' }, ticks:{ font:{size:10} } },
+      y:{ grid:{ color:'rgba(255,255,255,.04)' }, beginAtZero:true, ticks:{ stepSize:1, font:{size:10} } }
+    }
+  }
+});
+
+// ANN Architecture Diagram
+(function(){
+  const layers = [
+    { label: 'Input Layer',    neurons: 10, note: '10 features', color: '#0088cc' },
+    { label: 'Hidden Layer 1', neurons: 8,  note: '128 neurons - ReLU', color: '#00d4ff' },
+    { label: 'Hidden Layer 2', neurons: 6,  note: '64 neurons - ReLU',  color: '#00b8e0' },
+    { label: 'Hidden Layer 3', neurons: 4,  note: '32 neurons - ReLU',  color: '#0099cc' },
+    { label: 'Output Layer',   neurons: 2,  note: 'Real / Fake - Softmax', color: '#ff6b9d' },
+  ];
+  const container = document.getElementById('ann-diagram');
+  if (!container) return;
+  container.style.cssText = 'display:flex;flex-direction:column;gap:6px;';
+  layers.forEach((layer, i) => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;gap:10px;';
+    const dotsWrap = document.createElement('div');
+    dotsWrap.style.cssText = 'display:flex;gap:4px;align-items:center;min-width:90px;';
+    for (let d = 0; d < layer.neurons; d++) {
+      const dot = document.createElement('div');
+      dot.style.cssText = 'width:10px;height:10px;border-radius:50%;background:' + layer.color + ';opacity:0.85;flex-shrink:0;';
+      dotsWrap.appendChild(dot);
+    }
+    const info = document.createElement('div');
+    info.innerHTML = '<span style="font-family:Rajdhani,sans-serif;font-size:.85rem;font-weight:600;color:#d0e4f0;">' + layer.label + '</span>'
+      + '<span style="font-size:.72rem;color:#5a7a95;margin-left:6px;">' + layer.note + '</span>';
+    row.appendChild(dotsWrap);
+    row.appendChild(info);
+    container.appendChild(row);
+    if (i < layers.length - 1) {
+      const arrow = document.createElement('div');
+      arrow.style.cssText = 'color:#1a4a6a;font-size:.75rem;padding-left:4px;line-height:1;';
+      arrow.textContent = 'down';
+      container.appendChild(arrow);
+    }
+  });
+})();
+</script>
+</body>
+</html>

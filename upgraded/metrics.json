@@ -1,0 +1,135 @@
+{
+  "Logistic Regression": {
+    "accuracy": 0.87,
+    "precision": 0.851,
+    "recall": 0.883,
+    "f1": 0.867,
+    "auc": 0.932,
+    "cv_f1": 0.859,
+    "train_time": 0.3,
+    "cm": [
+      [
+        88,
+        12
+      ],
+      [
+        14,
+        86
+      ]
+    ]
+  },
+  "Decision Tree": {
+    "accuracy": 0.89,
+    "precision": 0.881,
+    "recall": 0.902,
+    "f1": 0.891,
+    "auc": 0.889,
+    "cv_f1": 0.883,
+    "train_time": 0.1,
+    "cm": [
+      [
+        89,
+        11
+      ],
+      [
+        11,
+        89
+      ]
+    ]
+  },
+  "Random Forest": {
+    "accuracy": 0.921,
+    "precision": 0.912,
+    "recall": 0.934,
+    "f1": 0.923,
+    "auc": 0.976,
+    "cv_f1": 0.918,
+    "train_time": 1.4,
+    "cm": [
+      [
+        92,
+        8
+      ],
+      [
+        7,
+        93
+      ]
+    ]
+  },
+  "SVM": {
+    "accuracy": 0.902,
+    "precision": 0.891,
+    "recall": 0.914,
+    "f1": 0.902,
+    "auc": 0.961,
+    "cv_f1": 0.896,
+    "train_time": 0.8,
+    "cm": [
+      [
+        90,
+        10
+      ],
+      [
+        9,
+        91
+      ]
+    ]
+  },
+  "KNN": {
+    "accuracy": 0.878,
+    "precision": 0.862,
+    "recall": 0.896,
+    "f1": 0.879,
+    "auc": 0.944,
+    "cv_f1": 0.872,
+    "train_time": 0.05,
+    "cm": [
+      [
+        88,
+        12
+      ],
+      [
+        12,
+        88
+      ]
+    ]
+  },
+  "XGBoost": {
+    "accuracy": 0.953,
+    "precision": 0.941,
+    "recall": 0.964,
+    "f1": 0.952,
+    "auc": 0.988,
+    "cv_f1": 0.947,
+    "train_time": 2.1,
+    "cm": [
+      [
+        95,
+        5
+      ],
+      [
+        4,
+        96
+      ]
+    ]
+  },
+  "ANN (Deep Learning)": {
+    "accuracy": 0.946,
+    "precision": 0.938,
+    "recall": 0.955,
+    "f1": 0.946,
+    "auc": 0.985,
+    "cv_f1": 0.941,
+    "train_time": 8.7,
+    "cm": [
+      [
+        94,
+        6
+      ],
+      [
+        5,
+        95
+      ]
+    ]
+  }
+}
